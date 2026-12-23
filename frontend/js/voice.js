@@ -91,7 +91,7 @@ export class VoiceEngine {
 
     // Settings
     this.voiceMode = "server"; // "server" | "browser"
-    this.sttMode = "auto"; // "auto" | "enhanced" | "browser"
+    this.sttMode = "enhanced"; // "enhanced" | "auto" | "browser"
     this.speechRate = 0.9; // 0.75 - 1.15
     this.selectedBrowserVoiceURI = "";
     this.recognitionLang = ""; // empty => auto browser English locale
@@ -424,17 +424,23 @@ export class VoiceEngine {
       }
     };
 
-    // Start Web Audio volume monitor for gentle natural silence detection
+    // Start Web Audio adaptive volume monitor for natural silence detection
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) {
         const ctx = new AudioCtx();
+        if (ctx.state === "suspended") {
+          ctx.resume().catch(() => {});
+        }
         const source = ctx.createMediaStreamSource(stream);
         const analyser = ctx.createAnalyser();
         analyser.fftSize = 512;
         source.connect(analyser);
         const samples = new Uint8Array(analyser.fftSize);
         this._audioContext = ctx;
+
+        let noiseSamples = [];
+        let speechThreshold = 0.012; // Safe default for Windows laptop mics
 
         this._vadInterval = setInterval(() => {
           if (!this.isListening || this._activeRecMode !== "enhanced") return;
@@ -446,23 +452,31 @@ export class VoiceEngine {
           }
           const rms = Math.sqrt(sumSq / samples.length);
           const now = Date.now();
-          if (rms > 0.025) {
-            this._recHeardSpeech = true;
+          const elapsed = now - this._recStartedAt;
+
+          // Calibrate ambient room noise floor during the first ~480ms
+          if (elapsed < 480 && !this._recHeardSpeech) {
+            noiseSamples.push(rms);
+            const avgNoise =
+              noiseSamples.reduce((a, b) => a + b, 0) / Math.max(1, noiseSamples.length);
+            speechThreshold = Math.max(0.006, Math.min(0.025, avgNoise * 2.5 + 0.003));
+            return;
+          }
+
+          if (rms > speechThreshold) {
+            if (!this._recHeardSpeech) {
+              this._recHeardSpeech = true;
+              this.onInterim("Hearing you… pause briefly or tap mic when done.");
+            }
             this._recLastSpeechAt = now;
           } else if (
             this._recHeardSpeech &&
             now - this._recLastSpeechAt >= this.silenceTimeoutMs
           ) {
             this._stopEnhancedRecording({ submit: true });
-          } else if (
-            !this._recHeardSpeech &&
-            now - this._recStartedAt >= 9000
-          ) {
-            // Avoid recording silence forever
-            this._stopEnhancedRecording({ submit: false });
-            this.onError("No speech detected. Tap the microphone when ready, or type below.", {
-              canRetry: true,
-            });
+          } else if (!this._recHeardSpeech && elapsed >= 15000) {
+            // After 15s of total silence, still try transcribing rather than discarding
+            this._stopEnhancedRecording({ submit: true });
           }
         }, 120);
       }
@@ -481,7 +495,7 @@ export class VoiceEngine {
     this.isListening = true;
     this.onInterim(
       switchedFromNetworkError
-        ? "Switched to enhanced mic — speak naturally, then pause or tap mic to send."
+        ? "Using enhanced mic — speak now, then pause or tap mic to send."
         : "Listening… speak naturally, then pause or tap mic to send."
     );
     this.onStateChange("listening");
