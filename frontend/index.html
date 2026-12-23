@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Margaret — AI Elderly Care Communication Simulator</title>
+  <meta name="description" content="Voice-enabled educational healthcare simulation for practicing respectful, consent-focused communication with a fictional elderly resident." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23286e72'/%3E%3Cpath d='M16 25s-7.5-4.8-9.8-9.3C4 11.7 6.3 7.5 10.3 7.5c2.2 0 4 1.2 5.7 3.2 1.7-2 3.5-3.2 5.7-3.2 4 0 6.3 4.2 4.1 8.2C23.5 20.2 16 25 16 25z' fill='none' stroke='white' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21s-7-4.5-9.2-8.7C1 8.8 3.1 5 6.8 5c2.1 0 3.7 1.1 5.2 2.9C13.5 6.1 15.1 5 17.2 5c3.7 0 5.8 3.8 4 7.3C19 16.5 12 21 12 21z"/>
+            <path d="M8.5 12h1.6l1.1-2 1.6 4 1.1-2h1.6"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">Margaret</span>
+          <span class="brand-subtitle">AI Care Communication Simulator</span>
+        </div>
+      </div>
+
+      <div class="header-meta">
+        <span class="edu-pill" title="Fictional educational training tool — not for clinical decisions">
+          Educational Simulation
+        </span>
+        <div id="statusBadge" class="status-pill status-ready" role="status" aria-live="polite">
+          <span class="status-dot"></span>
+          <span id="statusText">Ready</span>
+        </div>
+        <div class="timer-chip" aria-label="Session duration">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 7v5l3 2"/>
+          </svg>
+          <span id="sessionTimer">00:00</span>
+        </div>
+        <button id="openSettingsBtn" class="icon-btn" type="button" aria-label="Open voice and simulation settings" title="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.41 1.09H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="workspace">
+      <!-- Left Sidebar: Resident Profile & Session Controls -->
+      <aside class="resident-panel" aria-label="Resident profile and session controls">
+        <div class="profile-card">
+          <div class="avatar-wrapper" id="avatarWrapper">
+            <img src="/assets/margaret.jpg" alt="Portrait of Margaret, fictional 82-year-old resident" class="resident-avatar" />
+            <span class="avatar-ring" aria-hidden="true"></span>
+          </div>
+
+          <div class="profile-identity">
+            <h1 class="resident-name">Margaret</h1>
+            <p class="resident-meta">Age 82 &middot; Retired Librarian</p>
+          </div>
+
+          <div class="emotion-row" aria-live="polite">
+            <span class="emotion-label">Current mood</span>
+            <span id="emotionBadge" class="emotion-pill emotion-cautious">Cautious</span>
+          </div>
+
+          <p class="resident-bio">
+            Experiencing mild short-term memory difficulties. Values her privacy, warmth, and making her own decisions about daily care.
+          </p>
+
+          <div class="scenario-box">
+            <span class="scenario-eyebrow">Scenario Focus</span>
+            <p class="scenario-text">
+              Margaret has been reluctant to have a shower this morning. Approach gently, listen to her concerns, and respect her choices.
+            </p>
+          </div>
+        </div>
+
+        <div class="controls-card">
+          <button id="startBtn" class="btn btn-primary btn-block" type="button">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>
+            <span>Start Simulation</span>
+          </button>
+
+          <button id="endBtn" class="btn btn-secondary btn-block" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+            </svg>
+            <span>End &amp; View Feedback</span>
+          </button>
+
+          <button id="restartBtn" class="btn btn-ghost btn-block" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+            </svg>
+            <span>Restart Simulation</span>
+          </button>
+        </div>
+
+        <p class="privacy-note">
+          <strong>Privacy notice:</strong> Margaret is entirely fictional. Audio is not recorded or stored. This simulator is for education only and is not a clinical decision-making tool.
+        </p>
+      </aside>
+
+      <!-- Right Panel: Conversation & Voice Controls -->
+      <section class="conversation-panel" aria-label="Simulation conversation">
+        <!-- Honest Configuration Notice (shown only if GEMINI_API_KEY is missing) -->
+        <div id="configWarning" class="notice-banner notice-warning hidden" role="alert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          </svg>
+          <div>
+            <strong>Gemini API key not configured.</strong> Live AI responses require setting <code>GEMINI_API_KEY</code> in your <code>.env</code> file (copy from <code>.env.example</code>) and restarting the server.
+          </div>
+        </div>
+
+        <!-- Voice Activity Bar -->
+        <div class="voice-activity-bar" id="voiceActivityBar" data-state="idle">
+          <div class="wave-bars" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <span id="voiceActivityLabel" class="voice-activity-label">
+            Click Start Simulation to begin your conversation with Margaret.
+          </span>
+          <button id="stopAudioBtn" class="btn btn-stop-inline" type="button" disabled aria-label="Stop Margaret's voice playback">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+            <span>Stop Audio</span>
+          </button>
+        </div>
+
+        <!-- Inline Error / Mic Feedback Banner -->
+        <div id="inlineAlert" class="notice-banner notice-error hidden" role="alert">
+          <span id="inlineAlertText"></span>
+          <div class="notice-actions">
+            <button id="retryMicBtn" class="btn-link hidden" type="button">Retry mic</button>
+            <button id="dismissAlertBtn" class="btn-link" type="button" aria-label="Dismiss message">Dismiss</button>
+          </div>
+        </div>
+
+        <!-- Dialogue Thread -->
+        <div id="chatThread" class="chat-thread" role="log" aria-live="polite" aria-label="Conversation history">
+          <div id="emptyState" class="empty-state">
+            <div class="empty-avatar">
+              <img src="/assets/margaret.jpg" alt="" />
+            </div>
+            <h2>Ready to practice person-centred care?</h2>
+            <p>
+              Speak naturally using your microphone or type below once the session starts. Margaret will respond aloud in her own voice and adapt to how you communicate.
+            </p>
+            <div class="tip-grid">
+              <div class="tip-card">
+                <span class="tip-dot tip-teal"></span>
+                <span><strong>Ask permission</strong> before suggesting personal care.</span>
+              </div>
+              <div class="tip-card">
+                <span class="tip-dot tip-sage"></span>
+                <span><strong>Listen first</strong> — her hesitation often has a reason.</span>
+              </div>
+              <div class="tip-card">
+                <span class="tip-dot tip-lavender"></span>
+                <span><strong>Respect refusal</strong> — accepting "not right now" is positive care.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Interim Speech Transcript -->
+        <div id="interimBar" class="interim-bar hidden" aria-live="polite">
+          <span class="rec-dot" aria-hidden="true"></span>
+          <span id="interimText">Listening…</span>
+        </div>
+
+        <!-- Voice & Text Composer -->
+        <div class="composer-dock">
+          <button id="micBtn" class="mic-btn" type="button" disabled aria-pressed="false" aria-label="Start voice input">
+            <span class="mic-halo" aria-hidden="true"></span>
+            <svg id="micIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="2" width="6" height="12" rx="3"/>
+              <path d="M5 10a7 7 0 0 0 14 0"/>
+              <line x1="12" y1="17" x2="12" y2="22"/>
+              <line x1="8" y1="22" x2="16" y2="22"/>
+            </svg>
+          </button>
+
+          <form id="textForm" class="text-form" autocomplete="off">
+            <label for="messageInput" class="sr-only">Type what you would like to say to Margaret</label>
+            <textarea
+              id="messageInput"
+              class="text-input"
+              rows="1"
+              maxlength="1500"
+              placeholder="Start simulation to speak or type to Margaret…"
+              disabled
+            ></textarea>
+            <button id="sendBtn" class="send-btn" type="submit" disabled aria-label="Send message">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="22" y1="2" x2="11" y2="13"/>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+              </svg>
+            </button>
+          </form>
+        </div>
+        <div class="composer-hint">
+          <span id="micHintText">Microphone uses browser speech recognition. Text fallback is always available.</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Safety Pause / Trainer Escalation Overlay -->
+  <div id="safetyOverlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="safetyTitle">
+    <div class="modal-card safety-card">
+      <div class="safety-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="M9.5 12l2 2 3.5-4"/>
+        </svg>
+      </div>
+      <span class="safety-eyebrow">Simulation Paused for Your Wellbeing</span>
+      <h2 id="safetyTitle">Let's pause here.</h2>
+      <p id="safetyMessage" class="safety-body">
+        Let's pause here. It's okay to feel overwhelmed. This simulation has been paused. Please speak with your trainer, who can support you before you continue.
+      </p>
+      <div class="safety-steps">
+        <div class="safety-step">
+          <strong>1. Take a moment</strong>
+          <span>Step back from the screen and take a few slow breaths.</span>
+        </div>
+        <div class="safety-step">
+          <strong>2. Connect with your trainer</strong>
+          <span>Let your supervising trainer or tutor know you'd like support.</span>
+        </div>
+        <div class="safety-step">
+          <strong>3. No score was recorded</strong>
+          <span>This session is not assessed. Your conversation remains only in this local tab if you wish to review it with your trainer.</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="reviewLocalLogBtn" class="btn btn-secondary" type="button">View Local Conversation</button>
+        <button id="safetyRestartBtn" class="btn btn-primary" type="button">Start Fresh When Ready</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Final Assessment & Feedback Modal -->
+  <div id="feedbackOverlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle">
+    <div class="modal-card feedback-card">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">Simulation Assessment</span>
+          <h2 id="feedbackTitle">Communication &amp; Dignity Review</h2>
+        </div>
+        <button id="closeFeedbackBtn" class="icon-btn" type="button" aria-label="Close feedback report">&times;</button>
+      </div>
+
+      <div id="feedbackBody" class="feedback-body">
+        <!-- Populated dynamically from Gemini JSON feedback -->
+      </div>
+
+      <div class="modal-actions feedback-actions">
+        <button id="printFeedbackBtn" class="btn btn-secondary" type="button">Print / Save PDF</button>
+        <button id="feedbackRestartBtn" class="btn btn-primary" type="button">Start New Simulation</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsOverlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card settings-card">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">Preferences</span>
+          <h2 id="settingsTitle">Voice &amp; Audio Settings</h2>
+        </div>
+        <button id="closeSettingsBtn" class="icon-btn" type="button" aria-label="Close settings">&times;</button>
+      </div>
+
+      <div class="settings-body">
+        <label class="toggle-row">
+          <div>
+            <strong>Auto-speak Margaret's replies</strong>
+            <span class="setting-sub">Play voice audio automatically after each response</span>
+          </div>
+          <input id="autoSpeakToggle" type="checkbox" checked />
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <strong>Auto-send voice transcript</strong>
+            <span class="setting-sub">Send speech automatically when you pause speaking</span>
+          </div>
+          <input id="autoSendVoiceToggle" type="checkbox" checked />
+        </label>
+
+        <div class="setting-field">
+          <label for="voiceModeSelect"><strong>Voice Provider</strong></label>
+          <select id="voiceModeSelect" class="select-input">
+            <option value="server">Server Neural Voice (Recommended)</option>
+            <option value="browser">Browser Speech Synthesis Only</option>
+          </select>
+          <span id="serverVoiceInfo" class="setting-sub">Checking server voice provider…</span>
+        </div>
+
+        <div class="setting-field">
+          <label for="sttLangSelect"><strong>Speech Recognition Accent</strong></label>
+          <select id="sttLangSelect" class="select-input">
+            <option value="">Auto (Browser English Locale)</option>
+            <option value="en-IN">English (India)</option>
+            <option value="en-GB">English (UK)</option>
+            <option value="en-US">English (US)</option>
+            <option value="en-AU">English (Australia)</option>
+          </select>
+        </div>
+
+        <div class="setting-field">
+          <label for="browserVoiceSelect"><strong>Fallback Browser Voice</strong></label>
+          <select id="browserVoiceSelect" class="select-input">
+            <option value="">Automatic (best female English voice)</option>
+          </select>
+        </div>
+
+        <div class="setting-field">
+          <label for="speechRateRange">
+            <strong>Speaking Pace:</strong> <span id="speechRateValue">0.90× (Calm)</span>
+          </label>
+          <input id="speechRateRange" type="range" min="0.75" max="1.15" step="0.05" value="0.90" />
+        </div>
+
+        <div class="setting-meta" id="runtimeInfoBox">
+          Loading configuration…
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="testVoiceBtn" class="btn btn-secondary" type="button">Test Voice</button>
+        <button id="doneSettingsBtn" class="btn btn-primary" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Restart Confirmation Modal -->
+  <div id="restartOverlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="restartTitle">
+    <div class="modal-card confirm-card">
+      <h2 id="restartTitle">Restart simulation?</h2>
+      <p class="confirm-body">
+        This will end the current conversation and reset Margaret's memory so you can begin a completely fresh session.
+      </p>
+      <div class="modal-actions">
+        <button id="cancelRestartBtn" class="btn btn-secondary" type="button">Keep Current Session</button>
+        <button id="confirmRestartBtn" class="btn btn-primary" type="button">Yes, Reset &amp; Restart</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Loading Overlay for Final Assessment -->
+  <div id="loadingOverlay" class="modal-backdrop hidden" role="status" aria-live="polite">
+    <div class="modal-card loading-card">
+      <div class="spinner" aria-hidden="true"></div>
+      <h3 id="loadingTitle">Generating your feedback…</h3>
+      <p>Reviewing communication, empathy, consent, and dignity from your conversation.</p>
+    </div>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
