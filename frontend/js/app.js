@@ -43,6 +43,9 @@ const el = {
   statusBadge: document.getElementById("statusBadge"),
   statusText: document.getElementById("statusText"),
   sessionTimer: document.getElementById("sessionTimer"),
+  welcomeHero: document.getElementById("welcomeHero"),
+  turnCountBadge: document.getElementById("turnCountBadge"),
+  conversationProgressFill: document.getElementById("conversationProgressFill"),
   avatarWrapper: document.getElementById("avatarWrapper"),
   emotionBadge: document.getElementById("emotionBadge"),
 
@@ -222,12 +225,12 @@ function syncControls() {
   el.sendBtn.disabled = !canInput;
 
   el.messageInput.placeholder = isActive
-    ? "Speak using the microphone or type your message to Margaret…"
+    ? "Speak via mic or write to Margaret…"
     : isPausedSafety
-      ? "Simulation paused for your wellbeing."
+      ? "Paused for wellbeing."
       : isCompleted
-        ? "Simulation completed. Click Restart to begin a fresh session."
-        : "Click Start Simulation to speak or type to Margaret…";
+        ? "Completed — start fresh to practise again."
+        : "Start simulation to chat…";
 
   el.stopAudioBtn.disabled = !voice.isSpeaking;
   el.micBtn.classList.toggle("is-listening", voice.isListening);
@@ -243,7 +246,7 @@ function handleVoiceStateChange(vState) {
   el.avatarWrapper.classList.toggle("is-listening", vState === "listening");
 
   if (state.status === "active") {
-    } else if (vState === "listening") {
+    if (vState === "listening") {
       el.voiceActivityBar.dataset.state = "listening";
       el.voiceActivityLabel.textContent =
         "Listening… speak your full sentence, then pause or tap the mic.";
@@ -404,6 +407,17 @@ async function startSimulation() {
   }
 }
 
+function updateTrainingProgress(turns) {
+  const safeTurns = Math.max(0, Number(turns) || 0);
+  if (el.turnCountBadge) {
+    el.turnCountBadge.textContent = safeTurns === 1 ? "1 turn" : `${safeTurns} turns`;
+  }
+  if (el.conversationProgressFill) {
+    const pct = Math.min(100, Math.round((safeTurns / 6) * 100));
+    el.conversationProgressFill.style.width = `${pct}%`;
+  }
+}
+
 function applyFreshSession(res) {
   state.sessionId = res.session_id;
   state.status = "active";
@@ -412,6 +426,8 @@ function applyFreshSession(res) {
   state.lastFailedTurnId = null;
 
   resetChatThread();
+  updateTrainingProgress(0);
+  if (el.welcomeHero) el.welcomeHero.classList.add("is-compact");
   el.messageInput.value = "";
   autoResizeTextarea();
   setEmotion(res.emotional_state || "cautious");
@@ -473,6 +489,9 @@ async function sendStudentMessage(rawText, { reuseTurnId = null } = {}) {
     }
 
     setEmotion(res.emotional_state);
+    if (typeof res.turn_number === "number") {
+      updateTrainingProgress(res.turn_number);
+    }
     if (res.reply) {
       appendMessage("margaret", res.reply, { showReplay: true });
       syncControls();
@@ -711,7 +730,7 @@ function renderFeedbackReport(res) {
         </div>
       </div>
       <div class="fb-summary-text">
-        <h3>Overall Reflection</h3>
+        <h3>Educator's Reflection</h3>
         <p>${escapeHtml(fb.overall_feedback)}</p>
       </div>
     </div>
