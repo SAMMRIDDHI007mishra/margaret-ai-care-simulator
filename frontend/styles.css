@@ -414,9 +414,7 @@ input:focus-visible {
 .resident-panel {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  position: sticky;
-  top: 88px;
+  gap: 14px;
 }
 
 .profile-card {
@@ -425,32 +423,32 @@ input:focus-visible {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 0 22px 22px;
+  padding: 0 20px 18px;
   box-shadow: var(--shadow-sm);
 }
 
 .profile-card-arch {
   position: relative;
-  height: 76px;
-  margin: 0 -22px;
+  height: 64px;
+  margin: 0 -20px;
   background: linear-gradient(180deg, var(--blush-soft) 0%, var(--bg-secondary) 100%);
-  border-bottom-left-radius: 50% 24px;
-  border-bottom-right-radius: 50% 24px;
+  border-bottom-left-radius: 50% 22px;
+  border-bottom-right-radius: 50% 22px;
 }
 
 .arch-leaf {
   position: absolute;
-  top: 8px;
+  top: 6px;
   right: 12px;
-  width: 78px;
-  height: 46px;
+  width: 72px;
+  height: 42px;
 }
 
 .avatar-wrapper {
   position: relative;
-  width: 126px;
-  height: 126px;
-  margin: -62px auto 14px;
+  width: 110px;
+  height: 110px;
+  margin: -54px auto 10px;
 }
 
 .avatar-halo-blob {
@@ -715,15 +713,17 @@ input:focus-visible {
    ========================================================================== */
 
 .conversation-panel {
+  position: sticky;
+  top: 88px;
   display: flex;
   flex-direction: column;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-sm);
-  min-height: 600px;
-  height: calc(100vh - 118px);
-  max-height: 820px;
+  min-height: 540px;
+  height: calc(100vh - 112px);
+  max-height: 860px;
   overflow: hidden;
 }
 
@@ -1656,6 +1656,7 @@ input:focus-visible {
   .controls-card .btn-block { width: auto; flex: 1 1 150px; }
 
   .conversation-panel {
+    position: static;
     height: auto;
     min-height: 520px;
     max-height: none;
