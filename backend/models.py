@@ -276,6 +276,18 @@ class TranscribeResponse(BaseModel):
     empty: bool = False
 
 
+class TranscriptionOutput(BaseModel):
+    """Structured audio transcription preventing timestamp/noise hallucinations."""
+
+    has_speech: bool = Field(
+        description="True ONLY if clear human English speech is present. False for silence, tones, clicks, or background noise."
+    )
+    transcript: str = Field(
+        default="",
+        description="Exact English words spoken with natural punctuation. Empty string if has_speech is false.",
+    )
+
+
 class ResidentProfile(BaseModel):
     name: str = "Margaret"
     age: int = 82

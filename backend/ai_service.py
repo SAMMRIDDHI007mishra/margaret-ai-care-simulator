@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 from typing import Protocol, TypeVar
 
@@ -15,6 +16,7 @@ from backend.models import (
     SafetyCheckResult,
     SummaryOutput,
     TokenUsage,
+    TranscriptionOutput,
 )
 from backend.prompts import (
     EVALUATION_SYSTEM_PROMPT,
@@ -371,14 +373,16 @@ class GeminiProvider:
 
         config = types.GenerateContentConfig(
             temperature=0.0,
-            max_output_tokens=220,
+            max_output_tokens=240,
+            response_mime_type="application/json",
+            response_schema=TranscriptionOutput,
         )
         contents = [
             types.Part.from_bytes(data=audio_bytes, mime_type=mime_type),
             (
                 "Transcribe the spoken English in this audio accurately. "
-                "Output ONLY the exact words spoken with natural punctuation. "
-                "Do not add commentary. If there is no clear speech, output an empty string."
+                "If there is only silence, music, tones, or background noise with no clear "
+                "human speech, return has_speech=false and transcript=''."
             ),
         ]
 
@@ -393,10 +397,24 @@ class GeminiProvider:
                     config=config,
                 )
                 usage = _extract_usage(response)
-                raw = (getattr(response, "text", None) or "").strip()
-                if len(raw) >= 2 and raw[0] == '"' and raw[-1] == '"':
-                    raw = raw[1:-1].strip()
-                return raw, usage
+                parsed = getattr(response, "parsed", None)
+                if isinstance(parsed, TranscriptionOutput):
+                    if not parsed.has_speech:
+                        return "", usage
+                    text = parsed.transcript.strip()
+                else:
+                    raw_json = getattr(response, "text", None) or ""
+                    if not raw_json.strip():
+                        return "", usage
+                    validated = TranscriptionOutput.model_validate_json(raw_json)
+                    if not validated.has_speech:
+                        return "", usage
+                    text = validated.transcript.strip()
+
+                # Filter stray punctuation / timestamp artifacts like "00:00"
+                if not text or re.fullmatch(r"[\d:\s.,\-?!]+", text):
+                    return "", usage
+                return text, usage
             except Exception as exc:
                 last_exc = exc
                 if _is_auth_error(exc):

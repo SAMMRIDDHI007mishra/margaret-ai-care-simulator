@@ -9,7 +9,7 @@
  *   protected by a strict single-instance playback lock.
  */
 
-import { api } from "./api.js";
+import { api } from "./api.js?v=3";
 
 const PREFERRED_FEMALE_VOICES = [
   "libby",

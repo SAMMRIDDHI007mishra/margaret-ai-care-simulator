@@ -95,6 +95,9 @@ def create_app(services: AppServices | None = None) -> FastAPI:
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Permissions-Policy"] = "microphone=(self)"
+        path = request.url.path
+        if path == "/" or path.startswith("/js/") or path == "/styles.css":
+            response.headers["Cache-Control"] = "no-store, must-revalidate"
         return response
 
     def get_services(request: Request) -> AppServices:

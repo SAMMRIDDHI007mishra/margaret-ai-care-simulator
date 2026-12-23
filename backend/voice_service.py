@@ -85,6 +85,9 @@ class EdgeTTSProvider:
         self._default_voice = default_voice
         self._default_rate = default_rate
         self._default_pitch = default_pitch
+        self._cache: dict[tuple[str, str, str], bytes] = {}
+        self._cache_order: list[tuple[str, str, str]] = []
+        self._max_cache_items = 32
 
     async def synthesize(
         self, text: str, voice: str | None = None, rate: str | None = None
@@ -108,10 +111,19 @@ class EdgeTTSProvider:
         if not re.fullmatch(r"[+-]?\d{1,2}%", selected_rate):
             selected_rate = self._default_rate
 
+        cache_key = (safe_text, selected_voice, selected_rate)
+        if cache_key in self._cache:
+            return SynthesisResult(
+                audio_bytes=self._cache[cache_key],
+                content_type="audio/mpeg",
+                provider_used="edge",
+                fallback_to_browser=False,
+            )
+
         import asyncio
 
         last_exc: Exception | None = None
-        for attempt in range(1, 3):
+        for attempt in range(1, 4):
             try:
                 import edge_tts
 
@@ -128,6 +140,11 @@ class EdgeTTSProvider:
                 audio = b"".join(chunks)
                 if not audio:
                     raise RuntimeError("Empty audio stream returned by edge-tts.")
+                self._cache[cache_key] = audio
+                self._cache_order.append(cache_key)
+                while len(self._cache_order) > self._max_cache_items:
+                    oldest = self._cache_order.pop(0)
+                    self._cache.pop(oldest, None)
                 return SynthesisResult(
                     audio_bytes=audio,
                     content_type="audio/mpeg",
@@ -136,8 +153,8 @@ class EdgeTTSProvider:
                 )
             except Exception as exc:
                 last_exc = exc
-                if attempt < 2:
-                    await asyncio.sleep(0.35)
+                if attempt < 3:
+                    await asyncio.sleep(0.2 * attempt)
                     continue
         logger.warning(
             "edge-tts synthesis failed (%s); falling back to browser TTS.",

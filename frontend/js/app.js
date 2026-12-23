@@ -2,8 +2,8 @@
  * Main UI controller for Margaret — AI Elderly Care Communication Simulator.
  */
 
-import { api } from "./api.js";
-import { VoiceEngine } from "./voice.js";
+import { api } from "./api.js?v=3";
+import { VoiceEngine } from "./voice.js?v=3";
 
 const EMOTION_LABELS = {
   cautious: "Cautious",
