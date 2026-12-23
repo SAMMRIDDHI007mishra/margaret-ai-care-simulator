@@ -71,6 +71,10 @@ class AIProviderProtocol(Protocol):
         self, transcript_bundle: str
     ) -> tuple[FinalFeedbackOutput, TokenUsage]: ...
 
+    def transcribe_audio(
+        self, audio_bytes: bytes, mime_type: str
+    ) -> tuple[str, TokenUsage]: ...
+
 
 def _is_transient_error(exc: Exception) -> bool:
     """Identify transient rate-limit/timeout/server errors worth retrying."""
@@ -354,3 +358,65 @@ class GeminiProvider:
             temperature=0.2,
             max_output_tokens=1000,
         )
+
+    def transcribe_audio(
+        self, audio_bytes: bytes, mime_type: str
+    ) -> tuple[str, TokenUsage]:
+        """Transcribe an in-memory voice clip using Gemini (never stored to disk)."""
+        if not audio_bytes:
+            return "", TokenUsage()
+
+        client = self._get_client()
+        from google.genai import types
+
+        config = types.GenerateContentConfig(
+            temperature=0.0,
+            max_output_tokens=220,
+        )
+        contents = [
+            types.Part.from_bytes(data=audio_bytes, mime_type=mime_type),
+            (
+                "Transcribe the spoken English in this audio accurately. "
+                "Output ONLY the exact words spoken with natural punctuation. "
+                "Do not add commentary. If there is no clear speech, output an empty string."
+            ),
+        ]
+
+        max_attempts = 1 + max(0, self._settings.gemini_max_retries)
+        last_exc: Exception | None = None
+
+        for attempt in range(1, max_attempts + 1):
+            try:
+                response = client.models.generate_content(  # type: ignore[attr-defined]
+                    model=self._settings.gemini_model,
+                    contents=contents,
+                    config=config,
+                )
+                usage = _extract_usage(response)
+                raw = (getattr(response, "text", None) or "").strip()
+                if len(raw) >= 2 and raw[0] == '"' and raw[-1] == '"':
+                    raw = raw[1:-1].strip()
+                return raw, usage
+            except Exception as exc:
+                last_exc = exc
+                if _is_auth_error(exc):
+                    raise AIConfigurationError(
+                        "Gemini API key was rejected. Please verify GEMINI_API_KEY in .env."
+                    ) from exc
+                if attempt < max_attempts and _is_transient_error(exc):
+                    time.sleep(min(1.5, 0.4 * attempt))
+                    continue
+                if _is_timeout_error(exc):
+                    raise AITimeoutError("Voice transcription timed out. Please try again.") from exc
+                logger.error("Gemini audio transcription failed (%s).", type(exc).__name__)
+                raise AIServiceError(
+                    "Unable to transcribe voice right now. Please retry or type below.",
+                    status_code=502,
+                    retryable=False,
+                ) from exc
+
+        raise AIServiceError(
+            "Unable to transcribe voice right now.",
+            status_code=502,
+            retryable=False,
+        ) from last_exc

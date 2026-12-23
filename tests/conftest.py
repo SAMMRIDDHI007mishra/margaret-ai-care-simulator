@@ -142,6 +142,12 @@ class FakeAIProvider:
         self.calls.append(("feedback", transcript_bundle))
         return self.feedback_handler(transcript_bundle)
 
+    def transcribe_audio(self, audio_bytes: bytes, mime_type: str):
+        self.calls.append(("transcribe", len(audio_bytes)))
+        return "Hello Margaret, how are you feeling today?", TokenUsage(
+            input_tokens=120, output_tokens=8, total_tokens=128, api_calls=1
+        )
+
 
 @pytest.fixture
 def test_settings() -> Settings:

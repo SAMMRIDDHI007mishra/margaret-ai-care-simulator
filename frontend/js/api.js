@@ -83,6 +83,17 @@ export const api = {
     });
   },
 
+  transcribeAudio({ audioBase64, mimeType, signal }) {
+    return requestJson("/api/voice/transcribe", {
+      method: "POST",
+      body: JSON.stringify({
+        audio_base64: audioBase64,
+        mime_type: mimeType || "audio/webm",
+      }),
+      signal,
+    });
+  },
+
   async synthesizeSpeech({ text, rate, signal }) {
     const response = await fetch("/api/voice/synthesize", {
       method: "POST",

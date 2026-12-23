@@ -28,6 +28,8 @@ from backend.models import (
     ResidentProfile,
     SessionStartResponse,
     SynthesizeRequest,
+    TranscribeRequest,
+    TranscribeResponse,
     utc_now_iso,
 )
 from backend.safety import TRAINER_ESCALATION_MESSAGE, SafetyMonitor
@@ -387,6 +389,40 @@ def create_app(services: AppServices | None = None) -> FastAPI:
             feedback.overall_score,
         )
         return resp
+
+    @app.post("/api/voice/transcribe", response_model=TranscribeResponse)
+    def transcribe_voice(
+        payload: TranscribeRequest,
+        svc: AppServices = Depends(get_services),
+    ) -> TranscribeResponse:
+        import base64
+        import binascii
+
+        try:
+            raw_b64 = payload.audio_base64.split(",", 1)[-1].strip()
+            audio_bytes = base64.b64decode(raw_b64, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise HTTPException(status_code=400, detail="Invalid base64 audio payload.") from exc
+
+        if len(audio_bytes) < 256:
+            return TranscribeResponse(text="", provider="gemini", empty=True)
+        if len(audio_bytes) > 4 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="Audio clip is too large (max 4 MB).")
+
+        try:
+            transcript, _usage = svc.ai_provider.transcribe_audio(
+                audio_bytes=audio_bytes,
+                mime_type=payload.mime_type,
+            )
+        except AIServiceError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.user_message) from exc
+
+        cleaned = transcript.strip()
+        return TranscribeResponse(
+            text=cleaned,
+            provider="gemini",
+            empty=(cleaned == ""),
+        )
 
     @app.post("/api/voice/synthesize")
     async def synthesize_voice(

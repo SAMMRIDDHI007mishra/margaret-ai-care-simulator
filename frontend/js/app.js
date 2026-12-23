@@ -92,6 +92,7 @@ const el = {
   autoSpeakToggle: document.getElementById("autoSpeakToggle"),
   autoSendVoiceToggle: document.getElementById("autoSendVoiceToggle"),
   voiceModeSelect: document.getElementById("voiceModeSelect"),
+  sttModeSelect: document.getElementById("sttModeSelect"),
   sttLangSelect: document.getElementById("sttLangSelect"),
   browserVoiceSelect: document.getElementById("browserVoiceSelect"),
   serverVoiceInfo: document.getElementById("serverVoiceInfo"),
@@ -255,9 +256,10 @@ function handleVoiceStateChange(vState) {
       el.voiceActivityBar.dataset.state = "speaking";
       el.voiceActivityLabel.textContent = "Margaret is speaking…";
       setStatusPill("speaking", "Speaking");
-    } else if (state.isSending) {
+    } else if (vState === "processing" || state.isSending) {
       el.voiceActivityBar.dataset.state = "processing";
-      el.voiceActivityLabel.textContent = "Processing your response…";
+      el.voiceActivityLabel.textContent =
+        vState === "processing" ? "Transcribing your voice…" : "Processing your response…";
       setStatusPill("processing", "Thinking");
     } else {
       el.voiceActivityBar.dataset.state = "idle";
@@ -836,6 +838,10 @@ el.autoSendVoiceToggle.addEventListener("change", (e) => {
 
 el.voiceModeSelect.addEventListener("change", (e) => {
   voice.voiceMode = e.target.value;
+});
+
+el.sttModeSelect.addEventListener("change", (e) => {
+  voice.sttMode = e.target.value;
 });
 
 el.sttLangSelect.addEventListener("change", (e) => {

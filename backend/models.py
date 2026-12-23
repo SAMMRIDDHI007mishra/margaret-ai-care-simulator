@@ -243,6 +243,39 @@ class SynthesizeRequest(BaseModel):
         return cleaned
 
 
+class TranscribeRequest(BaseModel):
+    """Short in-memory audio clip for fallback transcription (never saved to disk)."""
+
+    audio_base64: str = Field(min_length=16, max_length=5_500_000)
+    mime_type: str = Field(default="audio/webm", max_length=100)
+
+    @field_validator("mime_type")
+    @classmethod
+    def normalize_mime(cls, value: str) -> str:
+        base = value.split(";")[0].strip().lower()
+        allowed = {
+            "audio/webm",
+            "audio/mp4",
+            "audio/x-m4a",
+            "audio/m4a",
+            "audio/ogg",
+            "audio/wav",
+            "audio/mpeg",
+            "audio/mp3",
+            "audio/aac",
+            "audio/flac",
+        }
+        if base not in allowed:
+            raise ValueError(f"Unsupported audio MIME type: {base}")
+        return "audio/mp4" if base in {"audio/x-m4a", "audio/m4a"} else ("audio/mpeg" if base == "audio/mp3" else base)
+
+
+class TranscribeResponse(BaseModel):
+    text: str
+    provider: str = "gemini"
+    empty: bool = False
+
+
 class ResidentProfile(BaseModel):
     name: str = "Margaret"
     age: int = 82

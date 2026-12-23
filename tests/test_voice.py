@@ -48,3 +48,34 @@ def test_voice_synthesize_browser_mode_returns_204_fallback(client: TestClient):
 def test_voice_synthesize_json_only_returns_204(client: TestClient):
     resp = client.post("/api/voice/synthesize", json={"text": '{"debug": true}'})
     assert resp.status_code == 204
+
+
+def test_voice_transcribe_success_and_validation(client: TestClient):
+    import base64
+
+    good_audio = base64.b64encode(b"\x00" * 512).decode("ascii")
+    resp = client.post(
+        "/api/voice/transcribe",
+        json={"audio_base64": good_audio, "mime_type": "audio/webm;codecs=opus"},
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["provider"] == "gemini"
+    assert data["empty"] is False
+    assert "Margaret" in data["text"]
+
+    # Bad mime type rejected
+    bad_mime = client.post(
+        "/api/voice/transcribe",
+        json={"audio_base64": good_audio, "mime_type": "text/plain"},
+    )
+    assert bad_mime.status_code == 422
+
+    # Tiny clip treated as empty without calling AI
+    tiny = base64.b64encode(b"\x00" * 32).decode("ascii")
+    tiny_resp = client.post(
+        "/api/voice/transcribe",
+        json={"audio_base64": tiny, "mime_type": "audio/webm"},
+    )
+    assert tiny_resp.status_code == 200
+    assert tiny_resp.json()["empty"] is True
